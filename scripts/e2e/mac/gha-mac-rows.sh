@@ -240,8 +240,9 @@ row_wallet_switch() {
     echo "B left: tdvpn sent back=${tdv:-0} sol sent back=${keep:-0}"; } >"$EV/switch.out"
   rm -P "$SW_KEY" 2>/dev/null; rm -rf "$SW_DATA" "$HOME/ddv-key-b"
   rc_final=$upb; RC=$rc_final
-  if [ "$upb" = 0 ] && [ -n "$dev0" ] && [ "$devb" = "$dev0" ] && [ "$back" = 0 ] && [ "$upa" = 0 ] && [[ "$nb" == *'device switch'* ]] && [[ "$na" == *'device switch'* ]]; then
-    record wallet_switch PASS "fresh data dir + wallet $b on owner $a's service, following agent status: B ${nb}then connected on the same device $dev0; A ${na}then connected"
+  # `device switch` says it: "sets this computer up as a new device for the loaded wallet". B must not keep A's key.
+  if [ "$upb" = 0 ] && [ -n "$dev0" ] && [ -n "$devb" ] && [ "$devb" != "$dev0" ] && [ "$back" = 0 ] && [ "$upa" = 0 ] && [[ "$nb" == *'device switch'* ]] && [[ "$na" == *'device switch'* ]]; then
+    record wallet_switch PASS "fresh data dir + wallet $b on owner $a's service, following agent status: B ${nb}then connected on its own new device $devb (was $dev0); A ${na}then connected"
   else record wallet_switch DIFFERS "B followed '${nb:-nothing}' up_b=$upb device_b='$devb' (was '$dev0'); A followed '${na:-nothing}' back=$back up_a=$upa (see switch.out)"; fi
 }
 

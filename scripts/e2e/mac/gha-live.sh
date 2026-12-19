@@ -150,6 +150,15 @@ row_down() {
     sleep 10
   done
   if echo "$nx" | grep -qiE 'settle|agent down'; then record status_next PASS "next = $nx (answer $t)"
+  elif echo "$OUT" | grep -q '"depositsUnread":true' && echo "$OUT" | grep -q 'settle list --json reads them'; then
+    # Slow public RPC: status says the deposits were not read and names the command that does. That command must deliver.
+    local n=0
+    for t in 1 2 3; do
+      gap; run status_settle_list settle list --json
+      n=$(echo "$OUT" | grep -o '"status":"closing"' | wc -l | tr -d ' '); [ "$n" -gt 0 ] && break; sleep 10
+    done
+    if [ "$n" -gt 0 ]; then record status_next PASS "deposits not read in time and status said so; the command it names lists $n closing"
+    else record status_next DIFFERS "deposits not read, and the command status names lists none closing (see status_settle_list.out)"; fi
   else record status_next DIFFERS "next is not the settle line: '$nx'"; fi
 }
 
