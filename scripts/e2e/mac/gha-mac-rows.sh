@@ -105,7 +105,7 @@ row_clock_skew() {
 pf_attach_lines() { sudo pfctl -sr 2>/dev/null | grep -E '^anchor "(dvpnd|sentinel-dvpn-)' ; }
 pf_anchor_rules() { sudo pfctl -a sentinel-dvpn-c0 -s rules 2>/dev/null; }
 row_pf_restore() {
-  local mp ks0 ksrc up1 up2 r1 att_up att_after anc_after att_end anc_end net
+  local mp ks0 ksrc up1 up2='' r1='' att_up att_after='' anc_after='' att_end anc_end net=''   # set -u: a failed first connect skips the rest
   [ "$(get up_rc)" = 0 ] || { RC=1; record pf_restore DIFFERS "skipped: the plain agent up failed, so a KS connect would too"; return; }
   ks0=$("$CLI" daemon settings --json 2>/dev/null | jq -r '[.. | objects | .killSwitch? // empty] | .[0] // "off"' 2>/dev/null)
   # rc9-e: turning the KS on from a remote session is refused without this flag; the runner is the machine itself
@@ -191,7 +191,7 @@ row_ks_remote_refused() {
 # Before b1750da48 the service kept owner = A and B never connected. Spend: A sends B SWITCH_SOL + SWITCH_TDVPN; B
 # opens one deposit; at the end B sends its tDVPN and spare SOL back to A. B's key never leaves the runner and is
 # deleted at the end; only its ADDRESS is kept in switch.out (its closing deposit's refund is lost with it).
-SWITCH_SOL=${SWITCH_SOL:-0.08}; SWITCH_TDVPN=${SWITCH_TDVPN:-2}
+SWITCH_SOL=${SWITCH_SOL:-0.1}; SWITCH_TDVPN=${SWITCH_TDVPN:-160}
 runb() { # runb <row> <cli args…>: like run, as wallet B in its own data dir
   local row=$1; shift
   OUT=$(DVPN_KEYFILE="$SW_KEY" DVPN_DATA_DIR="$SW_DATA" "$CLI" "$@" --json 2>"$EV/$row.err"); RC=$?

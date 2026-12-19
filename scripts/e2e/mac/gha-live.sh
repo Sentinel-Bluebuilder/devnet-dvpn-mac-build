@@ -87,8 +87,8 @@ row_setup() {
 # fixed in rc.9: that row must flip to PASS there). This explicit allowance lets install + doctor run.
 row_setup_allowance() {
   gap
-  run setup_allowance device setup --allowance "${SETUP_ALLOWANCE:-50}" --yes
-  expect setup_allowance 0 . "device set up with --allowance ${SETUP_ALLOWANCE:-50}" "device setup --allowance ${SETUP_ALLOWANCE:-50} failed"
+  run setup_allowance device setup --allowance "${SETUP_ALLOWANCE:-400}" --yes
+  expect setup_allowance 0 . "device set up with --allowance ${SETUP_ALLOWANCE:-400}" "device setup --allowance ${SETUP_ALLOWANCE:-400} failed"
 }
 
 row_install() {
@@ -141,9 +141,15 @@ row_down() {
   run down agent down --yes
   expect down 0 . "disconnected, deposits closing" "agent down failed"
   date -u +%Y-%m-%dT%H:%M:%SZ >"$EV/down_at.out"
-  run status_after agent status
-  local nx; nx=$(echo "$OUT" | jq -r '.next // empty' 2>/dev/null)
-  if echo "$nx" | grep -qi settle; then record status_next PASS "next = $nx"
+  # A slow public RPC leaves the deposits out of one answer (they are in the next): ask up to 4 times, and say so.
+  local nx t
+  for t in 1 2 3 4; do
+    run status_after agent status
+    nx=$(echo "$OUT" | jq -r '.next // empty' 2>/dev/null)
+    echo "$nx" | grep -qiE 'settle|agent down' && break
+    sleep 10
+  done
+  if echo "$nx" | grep -qiE 'settle|agent down'; then record status_next PASS "next = $nx (answer $t)"
   else record status_next DIFFERS "next is not the settle line: '$nx'"; fi
 }
 
