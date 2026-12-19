@@ -257,5 +257,7 @@ fi
 if [ -n "$CLI" ] && [ -f "$CLI" ] && [ "$(basename "$CLI")" = devnet-dvpn ]; then
   install -d -m 755 /usr/local/bin && ln -sf "$CLI" /usr/local/bin/devnet-dvpn
 fi
-[ -n "$STAGING" ] && [ -d "$STAGING" ] && rm -rf -- "$STAGING"
+# Deleted with the user's own rights: the folders above it are theirs, so one swapped for a link since the check must not
+# make root delete something else.
+if [ -n "$STAGING" ] && [ -d "$STAGING" ]; then as_user "$USER_NAME" rm -rf -- "$STAGING" || echo "note: could not remove $STAGING" >&2; fi
 if [ "$OFFLINE" = 1 ]; then write_result ok 'service installed; waiting for the network' "\"waitingForNetwork\":true,$TOOLS_FIELD"; else write_result ok 'service installed and running' "$TOOLS_FIELD"; fi

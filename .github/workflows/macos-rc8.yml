@@ -189,8 +189,10 @@ jobs:
           github-token: ${{ github.token }}
 
       - name: Packages under test
+        env:
+          FROM_RUN: ${{ inputs.artifact_run || github.run_id }}
         run: |
-          echo "### Packages under test (from run ${{ inputs.artifact_run || github.run_id }})" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Packages under test (from run $FROM_RUN)" >> "$GITHUB_STEP_SUMMARY"
           { echo '```'; cat pkg/dist/SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           cat pkg/dist/SHA256SUMS
 

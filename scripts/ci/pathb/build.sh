@@ -90,14 +90,14 @@ done < "$DIST/SHA256SUMS"
 
 case $(uname -m) in x86_64) NATIVE=amd64 ;; aarch64|arm64) NATIVE=arm64 ;; *) NATIVE=none ;; esac
 [ "$OS" = Linux ] || NATIVE=none   # VERIFY_ONLY on another OS: Linux files cannot run or be installed here
-if [ -x "$DIST/sentinel-dvpn-linux-$NATIVE" ]; then "$DIST/sentinel-dvpn-linux-$NATIVE" version >&2; fi
+# Decided before anything built here is run or installed.
+if [ "$RESULT" = MISMATCH ] && [ "$STRICT" = 0 ]; then RESULT=UNCHECKED; fi
+if [ "$RESULT" != MISMATCH ] && [ -x "$DIST/sentinel-dvpn-linux-$NATIVE" ]; then "$DIST/sentinel-dvpn-linux-$NATIVE" version >&2; fi
 
-if [ -n "${OUT:-}" ] && [ -x "$DIST/sentinel-dvpnd-linux-$NATIVE" ]; then
+if [ "$RESULT" != MISMATCH ] && [ -n "${OUT:-}" ] && [ -x "$DIST/sentinel-dvpnd-linux-$NATIVE" ]; then
   run install -m 0755 "$DIST/sentinel-dvpnd-linux-$NATIVE" "$OUT/sentinel-dvpnd"
   run install -m 0755 "$DIST/sentinel-dvpn-linux-$NATIVE" "$OUT/sentinel-dvpn"
 fi
-
-if [ "$RESULT" = MISMATCH ] && [ "$STRICT" = 0 ]; then RESULT=UNCHECKED; fi
 OK=true; [ "$RESULT" = MISMATCH ] && OK=false
 case $RESULT in
   MATCH) NX='sudo BUILD=1 sh direct/install.sh'; NOTE='the bytes match direct/SHA256SUMS' ;;

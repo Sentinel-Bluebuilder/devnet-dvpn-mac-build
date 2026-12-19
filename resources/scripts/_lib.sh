@@ -43,11 +43,18 @@ write_result() { # status detail [extra-json-fields]
   if ! [[ "$r" =~ /devnet-dvpn-[A-Za-z0-9]+/result\.json$ ]] || [ -L "$r" ] || [ -L "$(dirname "$r")" ]; then
     echo "refusing result path $r" >&2; return 0
   fi
-  # AUDIT-FINAL-MACOS M7: root's `> "$r"` wrote through a hard link to any root file on the volume (macOS has no
-  # protected_hardlinks). A new file in the same folder, renamed over the path, replaces the link instead.
-  local t; t="$(mktemp "$(dirname "$r")/.result.XXXXXX")" || { echo "cannot write result next to $r" >&2; return 0; }
-  printf '{"status":%s,"detail":%s,"at":"%s"%s}\n' "$(json_str "$1")" "$(json_str "$2")" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${3:+,$3}" > "$t"
-  chmod 644 "$t" && mv -f "$t" "$r" || { rm -f "$t"; echo "cannot write result $r" >&2; }
+  # The folder belongs to whoever asked, so any check here can be raced (a folder or file swapped for a link). It is
+  # therefore written with that account's own rights: a link then leads nowhere they could not write themselves.
+  # Root running the step itself writes a new file and renames it over the path (replaces a link, never follows it).
+  local line cu; line="$(printf '{"status":%s,"detail":%s,"at":"%s"%s}' "$(json_str "$1")" "$(json_str "$2")" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${3:+,$3}")"
+  cu="$(asker_uid)"
+  if [ -n "$cu" ] && [ "$cu" != 0 ] && [ "$(id -u)" = 0 ]; then
+    printf '%s\n' "$line" | as_user "$(id -nu -- "$cu" 2>/dev/null || id -nu "$cu")" /bin/sh -c 'umask 022; cat > "$1"' sh "$r" || echo "could not write the result $r" >&2
+    return 0
+  fi
+  local t; t="$(mktemp "$(dirname "$r")/.result.XXXXXX")" || { echo "could not write the result beside $r" >&2; return 0; }
+  printf '%s\n' "$line" > "$t"
+  chmod 644 "$t" && mv -f -- "$t" "$r" || { rm -f -- "$t"; echo "could not write the result $r" >&2; }
 }
 die() { write_result error "$1"; echo "$1" >&2; exit 1; }
 # pf_drop_our_attach: drop ONLY our stale `anchor "dvpnd…"` / `anchor "sentinel-dvpn-…"` attach lines from the main

@@ -18,6 +18,7 @@ import { getSettings, onSettingsChanged } from './system/settings';
 import { maybeAutoConnect } from './services/auto-connect';
 import { createTray, updateTray, isQuitting, markQuitting, trayActive, destroyTray } from './system/tray';
 import { notifyIfHidden } from './system/notify';
+import { isAppPage } from './system/app-page';
 import { setStartWithOs, startWithOsActive } from './system/autostart';
 import { trackPage, ensurePageShown } from './system/window-guard';
 import { EVENTS } from '../shared/ipc';
@@ -64,6 +65,8 @@ if (!primary) {
 }
 
 attachGlobalHandlers();
+
+const APP_PAGE = path.join(__dirname, '../renderer/index.html');
 
 function createWindow(): BrowserWindow {
   const w = new BrowserWindow({
@@ -130,11 +133,11 @@ function createWindow(): BrowserWindow {
     // L-26 (#31 ec4dbe6): only the app's own page. The old prefix test let 'http://localhost.example.com' through, and
     // allowed localhost in the installed app, which never loads from it.
     const dev = process.env.ELECTRON_RENDERER_URL;
-    if (!url.startsWith('file://') && !(dev && url.startsWith(dev.endsWith('/') ? dev : `${dev}/`))) e.preventDefault();
+    if (!isAppPage(url, APP_PAGE) && !(dev && url.startsWith(dev.endsWith('/') ? dev : `${dev}/`))) e.preventDefault();
   });
   trackPage(w); // Agent M (Mac rc.2): the start-up show checks the page loaded and drew (system/window-guard.ts)
   if (process.env.ELECTRON_RENDERER_URL) void w.loadURL(process.env.ELECTRON_RENDERER_URL);
-  else void w.loadFile(path.join(__dirname, '../renderer/index.html'));
+  else void w.loadFile(APP_PAGE);
   return w;
 }
 
